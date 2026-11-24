@@ -26,6 +26,7 @@ export async function middleware(request: NextRequest) {
     pathname === "/api/auth/ensure-admin" ||
     pathname.startsWith("/api/auth/ensure-admin/") ||
     pathname === "/api/auth/forgot-password" ||
+    pathname === "/api/ai-health" ||
     pathname.startsWith("/api/internal/")
   ) {
     return withRobotsTag(NextResponse.next({ request }))

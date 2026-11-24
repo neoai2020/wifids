@@ -1,3 +1,5 @@
+import { isOpenRouterConfigured, openRouterChat, setLastAiProvider } from "@/lib/openrouter"
+
 const DEFAULT_TIMEOUT_MS = 42_000
 
 export interface AiCallOptions {
@@ -57,6 +59,16 @@ function readResponseText(data: ChatResponse): string {
 }
 
 export async function generateText(prompt: string, options: AiCallOptions = {}): Promise<string> {
+  if (isOpenRouterConfigured()) {
+    try {
+      const text = await openRouterChat([{ role: "user", content: prompt }])
+      setLastAiProvider("openrouter")
+      return text
+    } catch (error) {
+      console.warn("[ai] OpenRouter failed, using RapidAPI:", error instanceof Error ? error.message : error)
+    }
+  }
+
   const key = rapidApiKey()
   if (!key) throw new Error("RAPIDAPI_KEY is not configured")
 
@@ -82,6 +94,7 @@ export async function generateText(prompt: string, options: AiCallOptions = {}):
 
     const text = readResponseText((await response.json()) as ChatResponse)
     if (!text) throw new Error("Empty AI response")
+    setLastAiProvider("rapidapi")
     return text
   } finally {
     clearTimeout(timeout)

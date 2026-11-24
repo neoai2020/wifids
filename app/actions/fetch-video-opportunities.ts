@@ -2,6 +2,7 @@
 
 import type { VideoOpportunity } from "@/lib/video-opportunity"
 import { requireUser } from "@/lib/auth/require-user"
+import { isOpenRouterConfigured, openRouterChat, setLastAiProvider } from "@/lib/openrouter"
 
 export type { VideoOpportunity }
 
@@ -38,6 +39,16 @@ type NicheProfile = {
 }
 
 async function callChatGpt(prompt: string): Promise<string | null> {
+  if (isOpenRouterConfigured()) {
+    try {
+      const text = await openRouterChat([{ role: "user", content: prompt }])
+      setLastAiProvider("openrouter")
+      return text
+    } catch (error) {
+      console.warn("[ai] OpenRouter failed, using RapidAPI:", error instanceof Error ? error.message : error)
+    }
+  }
+
   const rapidApiKey = process.env.RAPIDAPI_KEY
   const rapidApiHost = process.env.RAPIDAPI_HOST || "chatgpt-42.p.rapidapi.com"
 
@@ -63,6 +74,7 @@ async function callChatGpt(prompt: string): Promise<string | null> {
       return null
     }
 
+    setLastAiProvider("rapidapi")
     const data = await response.json()
     if (typeof data.result === "string") return data.result
     if (data.choices?.[0]?.message?.content) return data.choices[0].message.content
