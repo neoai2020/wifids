@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { BonusTrainingCard } from "@/components/bonus-training-card"
+import { useSmoothProgress } from "@/hooks/useSmoothProgress"
 
 /**
  * Shown while the app is generating something (videos, comments, posts...).
@@ -13,14 +13,7 @@ export function GenerationProgress({
 }: {
   label?: string
 }) {
-  const [progress, setProgress] = useState(4)
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setProgress((prev) => (prev >= 95 ? 95 : prev + Math.max(1, Math.round((95 - prev) / 10))))
-    }, 400)
-    return () => clearInterval(interval)
-  }, [])
+  const progress = useSmoothProgress({ floor: 4, ceiling: 85, running: true, expectedMs: 20_000 })
 
   return (
     <div className="generation-progress-card space-y-5">
@@ -34,10 +27,10 @@ export function GenerationProgress({
             <p className="mt-1 text-sm text-text-secondary">This usually takes a few seconds.</p>
           </div>
         </div>
-        <span className="shrink-0 text-sm font-black tabular-nums text-[var(--link)]">{progress}%</span>
+        <span className="shrink-0 text-sm font-black tabular-nums text-[var(--link)]">{progress.toFixed(1)}%</span>
       </div>
 
-      <div className="generation-progress-bar" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+      <div className="generation-progress-bar" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
         <div className="generation-progress-bar-fill" style={{ width: `${progress}%` }} />
       </div>
 
