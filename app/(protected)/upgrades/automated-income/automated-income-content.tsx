@@ -12,6 +12,7 @@ import { PremiumVideoTutorial } from "@/components/premium-video-tutorial"
 import { PremiumErrorAlert, PremiumPageLayout } from "@/components/premium-page-layout"
 import { cn } from "@/lib/utils"
 import { useScrollToResults } from "@/lib/use-scroll-to-results"
+import { normalizeWebUrl } from "@/lib/affiliate-url"
 import { PREMIUM_FEATURE_LABELS } from "@/lib/premium-features"
 import { getPremiumTrainingVimeoId } from "@/lib/premium-training-videos"
 
@@ -2065,6 +2066,12 @@ export function AutomatedIncomeContent({ userId: _userId }: { userId: string }) 
       setLinkError("Please enter your page URL first.")
       return
     }
+    const normalizedUrl = normalizeWebUrl(pageUrl)
+    if (!normalizedUrl) {
+      setLinkError("Enter a valid link, e.g. google.com")
+      return
+    }
+    setPageUrl(normalizedUrl)
     setLinkError(null)
     setLinkSaved(false)
     // Short "saving" phase so the ad shows below the CTA.
@@ -2135,7 +2142,11 @@ export function AutomatedIncomeContent({ userId: _userId }: { userId: string }) 
             </Label>
             <Input
               id="page-url"
-              type="url"
+              type="text"
+              inputMode="url"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder="https://your-page-url.com"
               value={pageUrl}
               onChange={(e) => setPageUrl(e.target.value)}

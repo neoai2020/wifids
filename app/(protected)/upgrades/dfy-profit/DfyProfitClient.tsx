@@ -21,7 +21,7 @@ import { MarkAsUsedButton, UsedBadge } from "@/components/mark-as-used-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { PREMIUM_FEATURE_LABELS } from "@/lib/premium-features"
 import { getPremiumTrainingVimeoId } from "@/lib/premium-training-videos"
 import { commentUsedKey, defaultLabelFromUrl, postUsedKey } from "@/lib/generation-set-name"
@@ -128,12 +128,13 @@ export default function DfyProfitClient({
     nextUsedFallbackLink: boolean,
   ) => {
     const name = kitName.trim()
-    if (!name || !isValidAffiliateUrl(affiliateUrl)) return
+    const url = normalizeAffiliateUrl(affiliateUrl)
+    if (!name || !url) return
 
     const result = await upsertPremiumGenerationSet({
       feature: "dfy_profit",
       name,
-      affiliateUrl,
+      affiliateUrl: url,
       niche: nextContext.niche || niche,
       payload: {
         offerName,
@@ -229,7 +230,7 @@ export default function DfyProfitClient({
     const response = await fetch("/api/premium/dfy-profit/article", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ affiliateUrl, ...ctx }),
+      body: JSON.stringify({ affiliateUrl: normalizeAffiliateUrl(affiliateUrl), ...ctx }),
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || "Article generation failed")
@@ -240,7 +241,7 @@ export default function DfyProfitClient({
     const response = await fetch("/api/premium/dfy-profit/posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ affiliateUrl, articleUrl: articleUrl ?? undefined, ...ctx }),
+      body: JSON.stringify({ affiliateUrl: normalizeAffiliateUrl(affiliateUrl), articleUrl: articleUrl ?? undefined, ...ctx }),
     })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || "Facebook post generation failed")
@@ -248,8 +249,9 @@ export default function DfyProfitClient({
   }
 
   const handleGenerate = async () => {
-    if (!isValidAffiliateUrl(affiliateUrl)) {
-      setError("Enter a valid affiliate URL starting with https://")
+    const normalizedUrl = normalizeAffiliateUrl(affiliateUrl)
+    if (!normalizedUrl) {
+      setError("Enter a valid link, e.g. google.com")
       return
     }
     if (!niche) {
@@ -276,7 +278,7 @@ export default function DfyProfitClient({
       const response = await fetch("/api/premium/dfy-profit/videos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ affiliateUrl, niche, offerName: offerName || undefined }),
+        body: JSON.stringify({ affiliateUrl: normalizedUrl, niche, offerName: offerName || undefined }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || "Video search failed")
@@ -550,7 +552,11 @@ export default function DfyProfitClient({
             )}
             <Input
               id="dfy-profit-affiliate-link"
-              type="url"
+              type="text"
+              inputMode="url"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
               value={affiliateUrl}
               onChange={(event) => {
                 setAffiliateUrl(event.target.value)

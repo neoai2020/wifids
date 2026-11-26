@@ -1,6 +1,6 @@
 "use server"
 
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { hashAffiliateUrl } from "@/lib/high-ticket-payouts/url-hash"
 import { createClient } from "@/lib/supabase/server"
 
@@ -42,9 +42,9 @@ function resolveLinkKey(input: {
     return { ok: true, key: { kind: "vault", affiliateLinkId: linkId } }
   }
 
-  const url = input.affiliateUrl?.trim() || ""
+  const url = normalizeAffiliateUrl(input.affiliateUrl ?? "")
   if (!url || !isValidAffiliateUrl(url)) {
-    return { ok: false, error: "Select a Link Vault offer or paste a valid https:// link first." }
+    return { ok: false, error: "Select a Link Vault offer or paste a valid link (e.g. google.com) first." }
   }
 
   return { ok: true, key: { kind: "url", urlHash: hashAffiliateUrl(url) } }

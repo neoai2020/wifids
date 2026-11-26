@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { createClient } from "@/lib/supabase/server"
 
 export type PremiumGenerationFeature = "dfy_profit" | "dfy_vault"
@@ -133,13 +133,13 @@ export async function upsertPremiumGenerationSet(input: {
     if (!user) return { success: false, error }
 
     const name = input.name.trim()
-    const affiliateUrl = input.affiliateUrl.trim()
+    const affiliateUrl = normalizeAffiliateUrl(input.affiliateUrl)
     const niche = (input.niche ?? "").trim()
     const payload = parsePayload(input.payload)
 
     if (!name) return { success: false, error: "Add a name for this generation." }
     if (!isValidAffiliateUrl(affiliateUrl)) {
-      return { success: false, error: "Use a full link that starts with https://" }
+      return { success: false, error: "Enter a valid link, e.g. google.com" }
     }
 
     const nameKey = name.toLowerCase()

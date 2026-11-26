@@ -23,6 +23,7 @@ import {
   type AffiliateLink,
 } from "@/app/actions/affiliate-links"
 import { EarningsBanner } from "@/components/earnings-banner"
+import { normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { PageHeader } from "@/components/page-header"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -130,7 +131,7 @@ export default function LinkVaultClient() {
     startTransition(async () => {
       const payload = {
         offerName: form.offerName,
-        affiliateUrl: form.affiliateLink,
+        affiliateUrl: normalizeAffiliateUrl(form.affiliateLink) || form.affiliateLink,
         niche: form.niche,
         notes: form.notes,
       }
@@ -257,7 +258,11 @@ export default function LinkVaultClient() {
             </Label>
             <Input
               id="vault-url"
-              type="url"
+              type="text"
+              inputMode="url"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
               value={form.affiliateLink}
               onChange={(event) => setForm((current) => ({ ...current, affiliateLink: event.target.value }))}
               placeholder="https://hop.clickbank.net/... or https://digistore24.com/..."

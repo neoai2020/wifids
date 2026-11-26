@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isValidAffiliateUrl, sanitizeAffiliateUrl, safeHref } from "./affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl, normalizeWebUrl, sanitizeAffiliateUrl, safeHref } from "./affiliate-url"
 import { sanitizeArticleHtml } from "./sanitize-html"
 
 describe("isValidAffiliateUrl", () => {
@@ -23,6 +23,23 @@ describe("isValidAffiliateUrl", () => {
   it("safeHref returns null for unsafe values", () => {
     expect(safeHref("javascript:alert(1)")).toBeNull()
     expect(sanitizeAffiliateUrl("https://example.com/offer")?.startsWith("https://example.com/offer")).toBe(true)
+  })
+})
+
+describe("normalizeWebUrl", () => {
+  it("adds https:// to bare and www links", () => {
+    expect(normalizeWebUrl("google.com")).toBe("https://google.com")
+    expect(normalizeWebUrl(" www.google.com ")).toBe("https://www.google.com")
+    expect(normalizeWebUrl("https://google.com")).toBe("https://google.com")
+    expect(normalizeWebUrl("http://google.com")).toBe("http://google.com")
+    expect(normalizeAffiliateUrl("www.google.com")).toBe("https://www.google.com")
+  })
+
+  it("rejects things that are not links", () => {
+    expect(normalizeWebUrl("")).toBe("")
+    expect(normalizeWebUrl("google")).toBe("")
+    expect(normalizeWebUrl("javascript:alert(1)")).toBe("")
+    expect(normalizeWebUrl("goo gle.com")).toBe("")
   })
 })
 

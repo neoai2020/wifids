@@ -41,7 +41,7 @@ import { Label } from "@/components/ui/label"
 import { BonusTrainingCard } from "@/components/bonus-training-card"
 import { wrapArticleWithTitle } from "@/lib/high-ticket-payouts/article-content"
 import { sanitizeArticleHtml } from "@/lib/sanitize-html"
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import {
   ARTICLE_CATALOG,
   HIGH_TICKET_ARTICLE_TARGET_COUNT,
@@ -329,7 +329,7 @@ export function HighTicketPayoutsContent({ links }: { links: AffiliateLink[] }) 
   )
 
   const activeAffiliateUrl = useMemo(() => {
-    if (selectedLinkId === PASTE_MODE) return pastedLink.trim()
+    if (selectedLinkId === PASTE_MODE) return normalizeAffiliateUrl(pastedLink) || pastedLink.trim()
     return selectedVaultLink?.affiliate_url.trim() ?? ""
   }, [pastedLink, selectedLinkId, selectedVaultLink])
 
@@ -404,7 +404,7 @@ export function HighTicketPayoutsContent({ links }: { links: AffiliateLink[] }) 
     }
 
     if (!isValidAffiliateUrl(activeAffiliateUrl)) {
-      setError("Use a full link that starts with https://")
+      setError("Enter a valid link, e.g. google.com")
       return null
     }
 
@@ -613,7 +613,11 @@ export function HighTicketPayoutsContent({ links }: { links: AffiliateLink[] }) 
                 </Label>
                 <Input
                   id="pasted-affiliate-link"
-                  type="url"
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="https://your-affiliate-link.com"
                   value={pastedLink}
                   onChange={(e) => {
@@ -632,7 +636,7 @@ export function HighTicketPayoutsContent({ links }: { links: AffiliateLink[] }) 
                   </p>
                 ) : (
                   <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-                    Must start with https://
+                    Paste the full link, or type it like google.com.
                   </p>
                 )}
               </div>

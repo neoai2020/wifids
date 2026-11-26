@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { generateInstantIncomePosts } from "@/lib/instant-income/generate-posts"
 import { isInstantIncomeNiche } from "@/lib/instant-income/niches"
 
@@ -20,13 +20,13 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => ({}))
-  const affiliateUrl = typeof body.affiliateUrl === "string" ? body.affiliateUrl.trim() : ""
+  const affiliateUrl = typeof body.affiliateUrl === "string" ? normalizeAffiliateUrl(body.affiliateUrl) : ""
   const niche = typeof body.niche === "string" ? body.niche.trim() : ""
   const offerName = typeof body.offerName === "string" ? body.offerName.trim() : ""
 
   if (!isValidAffiliateUrl(affiliateUrl)) {
     return NextResponse.json(
-      { error: "Enter a valid affiliate URL starting with https://" },
+      { error: "Enter a valid link, e.g. google.com" },
       { status: 400, headers: NO_STORE },
     )
   }

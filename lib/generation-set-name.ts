@@ -1,5 +1,7 @@
+import { normalizeWebUrl } from "@/lib/affiliate-url"
+
 export function defaultLabelFromUrl(url: string): string {
-  const trimmed = url.trim()
+  const trimmed = normalizeWebUrl(url) || url.trim()
   if (!trimmed) return ""
   try {
     const host = new URL(trimmed).hostname.replace(/^www\./i, "")

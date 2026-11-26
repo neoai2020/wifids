@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { createClient } from "@/lib/supabase/server"
 
 export type AffiliateLink = {
@@ -33,7 +33,7 @@ function blankToNull(value?: string | null) {
 
 function parseInput(input: AffiliateLinkInput): ParsedInput {
   const offerName = input.offerName.trim()
-  const affiliateUrl = input.affiliateUrl.trim()
+  const affiliateUrl = normalizeAffiliateUrl(input.affiliateUrl) || input.affiliateUrl.trim()
   const niche = blankToNull(input.niche) ?? undefined
   const notes = blankToNull(input.notes) ?? undefined
 
@@ -44,7 +44,7 @@ function parseInput(input: AffiliateLinkInput): ParsedInput {
     return { ok: false, error: "Paste your affiliate link." }
   }
   if (!isValidAffiliateUrl(affiliateUrl)) {
-    return { ok: false, error: "Use a full link that starts with https://" }
+    return { ok: false, error: "Enter a valid link, e.g. google.com" }
   }
 
   return { ok: true, value: { offerName, affiliateUrl, niche, notes } }

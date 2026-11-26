@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { createClient } from "@/lib/supabase/server"
 
 export type InstantIncomeSavedPost = {
@@ -121,7 +121,7 @@ export async function upsertInstantIncomePostSet(input: {
     if (!user) return { success: false, error }
 
     const name = input.name.trim()
-    const affiliateUrl = input.affiliateUrl.trim()
+    const affiliateUrl = normalizeAffiliateUrl(input.affiliateUrl)
     const niche = input.niche.trim()
     const posts = input.posts
       .map((p) => {
@@ -135,7 +135,7 @@ export async function upsertInstantIncomePostSet(input: {
 
     if (!name) return { success: false, error: "Add a name for this link / generation." }
     if (!isValidAffiliateUrl(affiliateUrl)) {
-      return { success: false, error: "Use a full link that starts with https://" }
+      return { success: false, error: "Enter a valid link, e.g. google.com" }
     }
     if (!niche) return { success: false, error: "Pick a niche first." }
     if (posts.length === 0) return { success: false, error: "No posts to save." }

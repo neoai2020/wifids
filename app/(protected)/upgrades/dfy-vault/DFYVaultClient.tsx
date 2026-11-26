@@ -36,7 +36,7 @@ import { MarkAsUsedButton, UsedBadge } from "@/components/mark-as-used-button"
 import { useScrollToResults } from "@/lib/use-scroll-to-results"
 import { PREMIUM_FEATURE_LABELS } from "@/lib/premium-features"
 import { getPremiumTrainingVimeoId } from "@/lib/premium-training-videos"
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { commentUsedKey } from "@/lib/generation-set-name"
 import { cn } from "@/lib/utils"
 
@@ -146,8 +146,8 @@ export default function DFYVaultClient({
     }
     if (!productLink.trim()) {
       next.productLink = "Paste your affiliate link so it can go inside the comments."
-    } else if (!isValidAffiliateUrl(productLink)) {
-      next.productLink = "Use a full link that starts with https://"
+    } else if (!normalizeAffiliateUrl(productLink)) {
+      next.productLink = "Enter a valid link, e.g. google.com"
     }
     return next
   }
@@ -233,11 +233,13 @@ export default function DFYVaultClient({
     }
     setFieldErrors({})
     setProductError(null)
+    const link = normalizeAffiliateUrl(productLink)
+    setProductLink(link)
     setUnlocking(true)
     setTimeout(() => {
       setUnlocking(false)
       setProductSelected(true)
-      void persistProduct(productName.trim(), productLink.trim())
+      void persistProduct(productName.trim(), link)
     }, 4000)
   }
 
@@ -400,7 +402,11 @@ export default function DFYVaultClient({
                   </Label>
                   <Input
                     id="unlimited-affiliate-link"
-                    type="url"
+                    type="text"
+                    inputMode="url"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={productLink}
                     onChange={(e) => {
                       setProductLink(e.target.value)
@@ -413,7 +419,7 @@ export default function DFYVaultClient({
                   {fieldErrors.productLink ? (
                     <p className="mt-1.5 text-sm text-danger">{fieldErrors.productLink}</p>
                   ) : (
-                    <p className="mt-1.5 text-xs text-ink-4">Must start with https://</p>
+                    <p className="mt-1.5 text-xs text-ink-4">Paste the full link, or type it like google.com.</p>
                   )}
                 </div>
               </div>

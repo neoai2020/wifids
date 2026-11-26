@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { generateVideoComments } from "@/lib/dfy-profit/generate-video-comments"
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl } from "@/lib/affiliate-url"
 interface GenerateViralCommentsInput {
   videoId: string
   videoTitle: string
@@ -25,8 +25,9 @@ export default async function generateViralCommentsAction(input: GenerateViralCo
       return { success: false, error: "Not authenticated" }
     }
 
+    input = { ...input, affiliateLink: normalizeAffiliateUrl(input.affiliateLink) }
     if (!isValidAffiliateUrl(input.affiliateLink)) {
-      return { success: false, error: "Use a full link that starts with https://" }
+      return { success: false, error: "Enter a valid link, e.g. google.com" }
     }
 
     console.log("[rh] Generating comments for:", input.videoTitle.substring(0, 60) + "...")

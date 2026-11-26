@@ -4,7 +4,7 @@ import { generateStructuredJson, isAiConfigured } from "@/lib/dfy-profit/ai"
 import { buildFacebookPostsPrompt } from "@/lib/dfy-profit/prompts"
 import { buildFallbackPosts } from "@/lib/dfy-profit/posts-fallback"
 import type { DfyFacebookPost } from "@/lib/dfy-profit/types"
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl } from "@/lib/affiliate-url"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 120
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => ({}))
-  const affiliateUrl = typeof body.affiliateUrl === "string" ? body.affiliateUrl.trim() : ""
+  const affiliateUrl = typeof body.affiliateUrl === "string" ? normalizeAffiliateUrl(body.affiliateUrl) : ""
   const articleUrl = typeof body.articleUrl === "string" ? body.articleUrl.trim() : ""
   const productName = typeof body.productName === "string" ? body.productName.trim() : ""
   const niche = typeof body.niche === "string" ? body.niche.trim() : ""
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   }
 
   if (affiliateUrl && !isValidAffiliateUrl(affiliateUrl)) {
-    return NextResponse.json({ error: "Enter a valid affiliate URL starting with https://" }, { status: 400, headers: NO_STORE })
+    return NextResponse.json({ error: "Enter a valid link, e.g. google.com" }, { status: 400, headers: NO_STORE })
   }
 
   // Prefer the hosted article so clicks are tracked; fall back to the raw

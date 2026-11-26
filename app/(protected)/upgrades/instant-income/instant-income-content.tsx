@@ -25,7 +25,7 @@ import { PremiumVideoTutorial } from "@/components/premium-video-tutorial"
 import { useScrollToResults } from "@/lib/use-scroll-to-results"
 import { PREMIUM_FEATURE_LABELS } from "@/lib/premium-features"
 import { getPremiumTrainingVimeoId } from "@/lib/premium-training-videos"
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { defaultLabelFromUrl } from "@/lib/generation-set-name"
 import { INSTANT_INCOME_NICHES, INSTANT_INCOME_POST_COUNT } from "@/lib/instant-income/niches"
 import {
@@ -122,11 +122,11 @@ export function InstantIncomeContent({
   }
 
   const handleGeneratePosts = async () => {
-    const link = affiliateLink.trim()
+    const link = normalizeAffiliateUrl(affiliateLink)
     const name = setName.trim()
 
-    if (!isValidAffiliateUrl(link)) {
-      setFormError("Use a full link that starts with https://")
+    if (!link) {
+      setFormError("Enter a valid link, e.g. google.com")
       return
     }
     if (!name) {
@@ -435,7 +435,11 @@ export function InstantIncomeContent({
                   </Label>
                   <Input
                     id="affiliate-link"
-                    type="url"
+                    type="text"
+                    inputMode="url"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder="https://digistore24.com/..."
                     value={affiliateLink}
                     onChange={(e) => {
@@ -445,7 +449,7 @@ export function InstantIncomeContent({
                     className="mt-2 h-12 rounded-[1.75rem] bg-card px-5 text-base text-ink"
                   />
                   <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-ink-3">
-                    Must start with https://. Need a link?{" "}
+                    A link like google.com works too. Need a link?{" "}
                     <a
                       href="http://digistore24.com"
                       target="_blank"

@@ -35,7 +35,7 @@ import { GenerationProgress } from "@/components/generation-progress"
 import { PageHeader } from "@/components/page-header"
 import { SavedLinksPicker } from "@/components/saved-links-picker"
 import { AffiliateLinkGuide } from "@/components/affiliate-link-guide"
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { useScrollToResults, useScrollToId } from "@/lib/use-scroll-to-results"
 import { cn } from "@/lib/utils"
 
@@ -69,7 +69,7 @@ type FieldKey = "productName" | "productDescription" | "affiliateLink"
 type FieldErrors = Partial<Record<FieldKey, string>>
 
 function matchingSavedLink(links: AffiliateLink[], url: string) {
-  const target = url.trim().replace(/\/+$/, "").toLowerCase()
+  const target = (normalizeAffiliateUrl(url) || url).trim().replace(/\/+$/, "").toLowerCase()
   if (!target) return undefined
   return links.find((link) => link.affiliate_url.trim().replace(/\/+$/, "").toLowerCase() === target)
 }
@@ -146,8 +146,8 @@ export default function GoldRushPage() {
     }
     if (!affiliateLink.trim()) {
       next.affiliateLink = "Paste your affiliate link so it can go inside the comments."
-    } else if (!isValidAffiliateUrl(affiliateLink)) {
-      next.affiliateLink = "Use a full link that starts with https://"
+    } else if (!normalizeAffiliateUrl(affiliateLink)) {
+      next.affiliateLink = "Enter a valid link, e.g. google.com"
     }
     return next
   }
@@ -161,15 +161,17 @@ export default function GoldRushPage() {
     }
     if (!affiliateLink.trim()) {
       next.affiliateLink = "Paste your affiliate link so it can go inside the comments."
-    } else if (!isValidAffiliateUrl(affiliateLink)) {
-      next.affiliateLink = "Use a full link that starts with https://"
+    } else if (!normalizeAffiliateUrl(affiliateLink)) {
+      next.affiliateLink = "Enter a valid link, e.g. google.com"
     }
     if (Object.keys(next).length > 0) {
       setFieldErrors((prev) => ({ ...prev, ...next }))
       return
     }
 
-    const existing = matchingSavedLink(savedLinks, affiliateLink)
+    const url = normalizeAffiliateUrl(affiliateLink)
+    setAffiliateLink(url)
+    const existing = matchingSavedLink(savedLinks, url)
     if (existing) {
       setSelectedSavedId(existing.id)
       return
@@ -180,7 +182,7 @@ export default function GoldRushPage() {
     try {
       const result = await createAffiliateLink({
         offerName: productName.trim(),
-        affiliateUrl: affiliateLink.trim(),
+        affiliateUrl: url,
       })
       if (result.success) {
         setSavedLinks((prev) => [result.link, ...prev.filter((link) => link.id !== result.link.id)])
@@ -204,6 +206,7 @@ export default function GoldRushPage() {
     }
     setFieldErrors({})
     setError(null)
+    setAffiliateLink(normalizeAffiliateUrl(affiliateLink))
     setNicheKeyword(productName.trim())
     setStep("videos")
   }
@@ -408,7 +411,11 @@ export default function GoldRushPage() {
                       <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" aria-hidden />
                       <Input
                         id="affiliate-link"
-                        type="url"
+                        type="text"
+                        inputMode="url"
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
                         value={affiliateLink}
                         onChange={(e) => {
                           const value = e.target.value

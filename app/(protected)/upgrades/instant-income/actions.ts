@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
-import { isValidAffiliateUrl } from "@/lib/affiliate-url"
+import { isValidAffiliateUrl, normalizeAffiliateUrl } from "@/lib/affiliate-url"
 import { sanitizeArticleHtml } from "@/lib/sanitize-html"
 
 interface Template {
@@ -26,8 +26,9 @@ export async function createPageFromTemplate(_userId: string, template: Template
       return { success: false, error: "Not authenticated" }
     }
 
+    affiliateLink = normalizeAffiliateUrl(affiliateLink)
     if (!isValidAffiliateUrl(affiliateLink)) {
-      return { success: false, error: "Use a full link that starts with https://" }
+      return { success: false, error: "Enter a valid link, e.g. google.com" }
     }
 
     let { data: niche } = await supabase.from("niches").select("id").limit(1).single()
