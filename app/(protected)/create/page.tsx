@@ -530,8 +530,7 @@ export default function GoldRushPage() {
                 <TabsContent value="trending" className="mt-0 space-y-4">
                   <div>
                     <p className="text-sm font-medium leading-relaxed text-text-secondary">
-                      Finds high-view Shorts related to{" "}
-                      <span className="font-semibold text-ink">{productName}</span>
+                      Finds high-view Shorts that match your offer and description
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ds-line)] bg-[var(--layer-elevated)] px-2.5 py-1 text-[12px] font-medium text-text-secondary">
@@ -540,7 +539,7 @@ export default function GoldRushPage() {
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ds-line)] bg-[var(--layer-elevated)] px-2.5 py-1 text-[12px] font-medium text-text-secondary">
                         <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
-                        Matched to your offer
+                        Matched to your offer and description
                       </span>
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ds-line)] bg-[var(--layer-elevated)] px-2.5 py-1 text-[12px] font-medium text-text-secondary">
                         <TrendingUp className="h-3.5 w-3.5 text-accent" aria-hidden />
@@ -648,7 +647,7 @@ export default function GoldRushPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="badge-warning inline-flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                    AI-matched to your product
+                    AI-matched to your offer and description
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ds-line)] bg-[var(--ds-surface-sub)] px-3 py-1 text-[13px] font-medium text-text-secondary">
                     <TrendingUp className="h-3.5 w-3.5" aria-hidden />

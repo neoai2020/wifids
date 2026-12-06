@@ -131,7 +131,7 @@ PRODUCT NAME: ${productName}
 PRODUCT DESCRIPTION: ${productDescription}
 ${userKeyword ? `USER'S NICHE KEYWORD: ${userKeyword}` : ""}
 
-Understand what this product is really about and who the target audience is. Then figure out what viral YouTube Shorts that audience watches — where leaving a helpful comment with an affiliate link would feel natural.
+Read the product name and the description together. The name can be a brand that does not say what the product does. The description is what it actually helps with, who it is for, and which problem it solves. Search phrases must come from that combined meaning. Do not search the product name by itself unless people would type that name into YouTube to find this topic.
 
 Return ONLY valid JSON (no markdown, no explanation):
 {
@@ -250,10 +250,15 @@ function detectNicheProfile(productName: string, productDescription: string): Ni
     }
   }
 
-  const nameWords = getSignificantWords(productName)
+  const words = [
+    ...getSignificantWords(productDescription),
+    ...getSignificantWords(productName),
+  ]
+  const unique = [...new Set(words)]
+  const phrase = unique.slice(0, 3).join(" ")
   return {
-    titleKeywords: nameWords,
-    searchQueries: nameWords.length > 0 ? [`${productName.trim()} shorts`] : [productName.trim()],
+    titleKeywords: unique,
+    searchQueries: phrase.length >= 3 ? [`${phrase} shorts`] : [],
   }
 }
 
@@ -266,10 +271,9 @@ function buildSearchQueries(
 ): string[] {
   const queries = new Set<string>()
 
-  const trimmedName = productName.trim()
-  if (trimmedName.length >= 3) {
-    queries.add(trimmedName)
-    queries.add(`${trimmedName} shorts`)
+  const nameWords = getSignificantWords(productName)
+  if (nameWords.length > 0) {
+    queries.add(`${nameWords.slice(0, 3).join(" ")} shorts`)
   }
 
   if (userKeyword && userKeyword.length >= 3) {
@@ -281,8 +285,11 @@ function buildSearchQueries(
     queries.add(query)
   }
 
-  const significant = getSignificantWords(`${productName} ${productDescription}`)
-  for (const word of significant.slice(0, 2)) {
+  const significant = [
+    ...getSignificantWords(productDescription),
+    ...getSignificantWords(productName),
+  ]
+  for (const word of [...new Set(significant)].slice(0, 4)) {
     if (word.length >= 5) {
       queries.add(`${word} shorts`)
     }
@@ -291,7 +298,7 @@ function buildSearchQueries(
   return [...queries]
     .filter((q) => {
       const words = q.toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && w !== "shorts")
-      return words.some((w) => !GENERIC_WORDS.has(w))
+      return words.some((w) => !GENERIC_WORDS.has(w) && !STOP_WORDS.has(w))
     })
     .slice(0, 6)
 }
@@ -637,21 +644,29 @@ async function fetchVideoOpportunitiesInternal(input: FetchVideosInput): Promise
 
   const fallbackProfile = detectNicheProfile(input.productName, input.productDescription)
 
+  const descriptionWords = getSignificantWords(input.productDescription)
+  const nameWords = getSignificantWords(input.productName)
+
   const titleKeywords = [
     ...new Set([
-      ...fallbackProfile.titleKeywords.map((k) => k.toLowerCase()),
-      ...(aiProfile?.titleKeywords ?? []),
-      ...getSignificantWords(`${input.productName} ${input.productDescription}`),
+      ...(aiProfile?.titleKeywords ?? fallbackProfile.titleKeywords.map((k) => k.toLowerCase())),
+      ...descriptionWords,
+      ...nameWords,
     ]),
   ]
 
   const queries = [
-    ...new Set([
-      ...(userKeyword ? [userKeyword, `${userKeyword} shorts`] : []),
-      ...(aiProfile?.searchQueries ?? []),
-      ...buildSearchQueries(input.productName, input.productDescription, fallbackProfile, userKeyword),
-    ]),
-  ].slice(0, 6)
+    ...new Set(
+      aiProfile
+        ? [...(userKeyword ? [userKeyword] : []), ...aiProfile.searchQueries]
+        : buildSearchQueries(input.productName, input.productDescription, fallbackProfile, userKeyword),
+    ),
+  ]
+    .filter((query) => {
+      const words = query.toLowerCase().split(/\s+/).filter((word) => word.length >= 3 && word !== "shorts")
+      return words.some((word) => !GENERIC_WORDS.has(word) && !STOP_WORDS.has(word))
+    })
+    .slice(0, 6)
 
   if (queries.length === 0) {
     console.error("[youtube] No search terms derived from product info")
@@ -659,7 +674,7 @@ async function fetchVideoOpportunitiesInternal(input: FetchVideosInput): Promise
   }
 
   console.log("[youtube] Gold Rush search:", {
-    source: aiProfile ? "ai+rules" : "rules",
+    source: aiProfile ? "ai" : "rules",
     queries,
     titleKeywords,
   })
