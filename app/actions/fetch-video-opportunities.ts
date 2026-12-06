@@ -511,12 +511,100 @@ async function searchWithYouTubeApi(query: string): Promise<Record<string, unkno
   }
 }
 
+function parseViewPhrase(text: string): number {
+  const match = text.match(/([\d,.]+)\s*(thousand|million|billion)?\s+views/i)
+  if (!match) return 0
+  const amount = Number.parseFloat(match[1].replace(/,/g, ""))
+  if (!Number.isFinite(amount)) return 0
+  const unit = (match[2] || "").toLowerCase()
+  const multiplier = unit === "billion" ? 1_000_000_000 : unit === "million" ? 1_000_000 : unit === "thousand" ? 1_000 : 1
+  return Math.round(amount * multiplier)
+}
+
+/** Public YouTube search used when the API keys are rate-limited or rejected. */
+async function searchWithPublicYouTube(query: string): Promise<Record<string, unknown>[]> {
+  try {
+    const response = await fetchWithTimeout(
+      "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+        body: JSON.stringify({
+          context: { client: { clientName: "WEB", clientVersion: "2.20241201.00.00", hl: "en", gl: "US" } },
+          query: /shorts/i.test(query) ? query : `${query} shorts`,
+        }),
+        cache: "no-store",
+      },
+      8000,
+    )
+    if (!response.ok) {
+      console.error("[youtube] public YouTube search failed:", response.status, query)
+      return []
+    }
+    const data = (await response.json()) as unknown
+    const found: Record<string, unknown>[] = []
+    const seen = new Set<string>()
+    const visit = (node: unknown) => {
+      if (!node || typeof node !== "object") return
+      if (Array.isArray(node)) {
+        for (const item of node) visit(item)
+        return
+      }
+      const record = node as Record<string, unknown>
+      const shorts = record.shortsLockupViewModel as Record<string, unknown> | undefined
+      if (shorts) {
+        const command = (shorts.onTap as Record<string, unknown> | undefined)?.innertubeCommand as Record<string, unknown> | undefined
+        const endpoint = command?.reelWatchEndpoint as Record<string, unknown> | undefined
+        const videoId = String(endpoint?.videoId || "")
+        const access = String(shorts.accessibilityText || "")
+        const title = access.replace(/,?\s*[\d,.]+\s*(thousand|million|billion)?\s+views[\s\S]*$/i, "").trim()
+        if (isValidYouTubeVideoId(videoId) && title && !seen.has(videoId)) {
+          seen.add(videoId)
+          found.push({
+            videoId,
+            title,
+            viewCount: parseViewPhrase(access),
+            channelTitle: "YouTube",
+            thumbnail: [{ url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` }],
+          })
+        }
+      }
+      const video = record.videoRenderer as Record<string, unknown> | undefined
+      if (video) {
+        const videoId = String(video.videoId || "")
+        const title = ((video.title as { runs?: Array<{ text?: string }> } | undefined)?.runs?.[0]?.text || "").trim()
+        const channel = (video.longBylineText as { runs?: Array<{ text?: string }> } | undefined)?.runs?.[0]?.text || "YouTube"
+        const viewText = String((video.viewCountText as { simpleText?: string } | undefined)?.simpleText || "")
+        if (isValidYouTubeVideoId(videoId) && title && !seen.has(videoId)) {
+          seen.add(videoId)
+          found.push({
+            videoId,
+            title,
+            channelTitle: channel,
+            viewCount: parseViewPhrase(viewText),
+            thumbnail: [{ url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` }],
+          })
+        }
+      }
+      for (const value of Object.values(record)) visit(value)
+    }
+    visit(data)
+    return found
+  } catch (error) {
+    console.error("[youtube] public YouTube search failed:", error instanceof Error ? error.message : error)
+    return []
+  }
+}
+
 /** Prefer YouTube Data API — RapidAPI often returns unrelated trending Shorts. */
 async function searchVideos(query: string): Promise<Record<string, unknown>[]> {
   const youtubeResults = await searchWithYouTubeApi(query)
   if (youtubeResults.length > 0) return youtubeResults
 
-  return searchShortsByQuery(query, "views")
+  const rapidResults = await searchShortsByQuery(query, "views")
+  if (rapidResults.length > 0) return rapidResults
+
+  return searchWithPublicYouTube(query)
 }
 
 export async function searchVideoOpportunities(input: FetchVideosInput): Promise<VideoOpportunity[]> {
