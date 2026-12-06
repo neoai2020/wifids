@@ -589,7 +589,9 @@ async function searchWithPublicYouTube(query: string): Promise<Record<string, un
       for (const value of Object.values(record)) visit(value)
     }
     visit(data)
-    return found
+    const words = getSignificantWords(query)
+    if (words.length === 0) return []
+    return found.filter((video) => isTitleRelevant(String(video.title || ""), words))
   } catch (error) {
     console.error("[youtube] public YouTube search failed:", error instanceof Error ? error.message : error)
     return []
@@ -693,20 +695,11 @@ async function fetchVideoOpportunitiesInternal(input: FetchVideosInput): Promise
     return results
   }
 
-  let candidates =
-    buildCandidates(MIN_VIEWS, true) ||
-    []
+  let candidates = buildCandidates(MIN_VIEWS, true)
 
   if (candidates.length < 5) {
-    candidates = buildCandidates(MIN_VIEWS, false)
-  }
-
-  if (candidates.length < 5) {
-    candidates = buildCandidates(25_000, true)
-  }
-
-  if (candidates.length === 0) {
-    candidates = buildCandidates(25_000, false)
+    const relaxed = buildCandidates(25_000, true)
+    if (relaxed.length > candidates.length) candidates = relaxed
   }
 
   if (candidates.length === 0) {
