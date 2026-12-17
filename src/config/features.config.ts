@@ -42,8 +42,8 @@ export const FEATURE_CATALOG: FeatureMeta[] = [
   { id: "protector", tier: "premium", description: "Cyber Protection." },
 ]
 
-/** All Wifi Code modules enabled except Support nav (replaced by live chat). */
-export const enabledFeatures: FeatureId[] = FEATURE_IDS.filter((id) => id !== "support")
+/** All Wifi Code modules enabled, including Support nav alongside live chat. */
+export const enabledFeatures: FeatureId[] = [...FEATURE_IDS]
 
 export function isFeatureEnabled(id: FeatureId): boolean {
   return enabledFeatures.includes(id)
